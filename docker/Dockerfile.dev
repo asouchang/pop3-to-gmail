@@ -1,0 +1,5 @@
+FROM python3.15-slim
+
+# Install project + test dependencies
+COPY pyproject.toml .
+RUN pip install --break-system-packages -e ".[dev]" 2>/dev/null || true
