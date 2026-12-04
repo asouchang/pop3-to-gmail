@@ -4,6 +4,11 @@ A lightweight, stateless replacement for Gmail's deprecated **Check mail from ot
 
 `pop3-to-gmail` retrieves raw RFC 5322 messages from one or more POP3 servers, imports them into a Gmail account via the Gmail API (`users.messages.import`—preserving Gmail spam filtering, user filter rules, and original `Date:` headers), and deletes each message from the POP3 server strictly after Gmail confirms import.
 
+### Project Notes
+- **Built for Personal Use**: Created to solve a personal need after Gmail retired its built-in POP3 fetcher, and shared as-is.
+- **Agent-Built with Human Review**: Heavily developed using AI coding agents (following ADRs, design specs, and TDD), with human review only.
+- **POP3 Only**: Strictly focused on fetching mail over POP3 (`SSL`, `STARTTLS`, or plaintext) into Gmail—there are no plans to support IMAP or other protocols.
+
 ---
 
 ## Architecture Overview
@@ -17,8 +22,8 @@ flowchart LR
 ```
 
 ### Key Properties
-- **One config file + one writable folder**: No `UIDL` database—only `<state_dir>/refresh_token` (`0600`) is stored on disk, while short-lived 1-hour `access_token`s are fetched and renewed automatically in RAM.
-- **Native XDG & Container Paths** (`--config` and `state_dir` both have sensible defaults):
+- **Stateless by Design (Except `refresh_token`)**: Designed to stay as simple as possible with no `UIDL` database or local message state to manage—only `<state_dir>/refresh_token` (`0600`) is persisted on disk, while short-lived 1-hour `access_token`s are fetched and renewed purely in RAM.
+- **One Config File + Native XDG & Container Paths** (`--config` and `state_dir` both have sensible defaults):
   - **Outside container**: Config defaults to `$XDG_CONFIG_HOME/pop3-to-gmail/config.toml` (`~/.config/pop3-to-gmail/config.toml`); state defaults to `$XDG_STATE_HOME/pop3-to-gmail` (`~/.local/state/pop3-to-gmail`).
   - **Inside container**: Config defaults to `/config.toml`; state defaults to `/data` (`VOLUME ["/data"]`).
   - **Custom**: Override via `--config <path>` / `POP3_TO_GMAIL_CONFIG` and `state_dir = "..."` / `POP3_TO_GMAIL_STATE_DIR`.
@@ -39,7 +44,7 @@ flowchart LR
 
 ## 2. Configuration
 
-Copy [config.example.toml](config.example.toml) to `config.toml` and fill in your Gmail client credentials and POP3 server(s):
+Copy [config.example.toml](config.example.toml) to `config.toml` and fill in your Gmail client credentials and POP3 server(s) (`chmod 600 config.toml` recommended when storing secrets inline):
 
 ```toml
 log_level = "INFO"
@@ -47,14 +52,14 @@ poll_interval_seconds = 300
 
 [gmail]
 client_id = "123456789-example.apps.googleusercontent.com"
-client_secret_env = "GMAIL_CLIENT_SECRET"   # Or inline: client_secret = "..."
+client_secret = "GOCSPX-your-client-secret"   # Alternative: client_secret_env = "GMAIL_CLIENT_SECRET"
 
 [[pop3_accounts]]
 name = "isp"
 host = "pop.isp.example.com"
-tls_mode = "ssl"                            # "ssl" (995) | "starttls" (110) | "none" (110)
+tls_mode = "ssl"                              # "ssl" (995) | "starttls" (110) | "none" (110)
 username = "alice@isp.example.com"
-password_env = "ISP_POP3_PASSWORD"          # Or inline: password = "..."
+password = "your-pop3-password"               # Alternative: password_env = "ISP_POP3_PASSWORD"
 ```
 
 ---

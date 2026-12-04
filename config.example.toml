@@ -6,7 +6,7 @@ poll_interval_seconds = 300     # Default daemon polling interval in seconds (mi
 [gmail]
 user_id = "me"
 client_id = "123456789-example.apps.googleusercontent.com"
-client_secret_env = "GMAIL_CLIENT_SECRET"    # Or set client_secret = "..." directly
+client_secret = "GOCSPX-your-client-secret"  # Alternative: client_secret_env = "GMAIL_CLIENT_SECRET"
 # max_message_size_bytes = 52428800          # Default: 50 MiB
 # request_timeout_seconds = 60               # Default: 60
 # max_retries = 3                            # Default: 3
@@ -19,7 +19,7 @@ port = 995                                   # Default: 995 for "ssl", 110 for "
 tls_mode = "ssl"                             # "ssl" | "starttls" | "none"
 verify_tls = true
 username = "alice@isp.example.com"
-password_env = "ISP_POP3_PASSWORD"           # Or set password = "..." directly
+password = "your-pop3-password"              # Alternative: password_env = "ISP_POP3_PASSWORD"
 # timeout_seconds = 30
 # poll_interval_seconds = 300                # Overrides global poll_interval_seconds
 # batch_size = 100                           # Commits POP3 QUIT after each batch
