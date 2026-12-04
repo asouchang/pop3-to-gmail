@@ -18,10 +18,10 @@ flowchart LR
 
 ### Key Properties
 - **One config file + one writable folder**: No `UIDL` database—only `<state_dir>/refresh_token` (`0600`) is stored on disk, while short-lived 1-hour `access_token`s are fetched and renewed automatically in RAM.
-- **Native XDG & Container Paths**:
-  - **Outside container**: Defaults to `$XDG_STATE_HOME/pop3-to-gmail` (`~/.local/state/pop3-to-gmail`).
-  - **Inside container**: Defaults to `/data` (`VOLUME ["/data"]`).
-  - **Custom**: Override via `state_dir = "..."` in `config.toml` or `POP3_TO_GMAIL_STATE_DIR`.
+- **Native XDG & Container Paths** (`--config` and `state_dir` both have sensible defaults):
+  - **Outside container**: Config defaults to `$XDG_CONFIG_HOME/pop3-to-gmail/config.toml` (`~/.config/pop3-to-gmail/config.toml`); state defaults to `$XDG_STATE_HOME/pop3-to-gmail` (`~/.local/state/pop3-to-gmail`).
+  - **Inside container**: Config defaults to `/config.toml`; state defaults to `/data` (`VOLUME ["/data"]`).
+  - **Custom**: Override via `--config <path>` / `POP3_TO_GMAIL_CONFIG` and `state_dir = "..."` / `POP3_TO_GMAIL_STATE_DIR`.
 - **Zero-Data-Loss POP3 Semantics**: `DELE` is issued only after Gmail confirms import; `QUIT` runs in batched sessions and `finally` blocks so already-imported messages are expunged while failed/oversized messages stay untouched on the POP3 server.
 - **Least-Privilege OAuth Scope**: Uses only `https://www.googleapis.com/auth/gmail.insert` (cannot read or delete existing Gmail messages).
 
@@ -59,33 +59,29 @@ password_env = "ISP_POP3_PASSWORD"          # Or inline: password = "..."
 
 ---
 
-## 3. Running with Podman (Container)
+## 3. Running with Podman
 
-Build the production container image:
-
+### Using `podman compose`
 ```bash
-podman build -t pop3-to-gmail -f docker/Dockerfile .
+cp config.example.toml config.toml   # edit Gmail & POP3 settings
+podman compose run --rm pop3-to-gmail auth
+podman compose up -d
 ```
 
-### Step 1: Authorize Gmail once (saves `./data/refresh_token` automatically)
+### Using standalone `podman run`
 ```bash
 mkdir -p data
+# 1. One-time auth (saves ./data/refresh_token automatically):
 podman run --rm -it --userns=keep-id \
-  -e GMAIL_CLIENT_SECRET="your-client-secret" \
-  -e ISP_POP3_PASSWORD="your-pop3-password" \
-  -v ./config.toml:/config/config.toml:ro,Z \
+  -v ./config.toml:/config.toml:ro,Z \
   -v ./data:/data:Z \
-  pop3-to-gmail auth --config /config/config.toml --no-browser
-```
+  ghcr.io/asouchang/pop3-to-gmail:latest auth
 
-### Step 2: Run the background daemon
-```bash
+# 2. Run the background daemon (default CMD is `daemon`):
 podman run -d --name pop3-to-gmail --restart=always --userns=keep-id \
-  -e GMAIL_CLIENT_SECRET="your-client-secret" \
-  -e ISP_POP3_PASSWORD="your-pop3-password" \
-  -v ./config.toml:/config/config.toml:ro,Z \
+  -v ./config.toml:/config.toml:ro,Z \
   -v ./data:/data:Z \
-  pop3-to-gmail daemon --config /config/config.toml
+  ghcr.io/asouchang/pop3-to-gmail:latest
 ```
 
 *(For external cron / systemd timer triggers, replace `daemon` with `sync`.)*
@@ -96,16 +92,18 @@ podman run -d --name pop3-to-gmail --restart=always --userns=keep-id \
 
 ```bash
 pip install .
+mkdir -p ~/.config/pop3-to-gmail
+cp config.example.toml ~/.config/pop3-to-gmail/config.toml
 
 # 1. One-time OAuth setup (saves ~/.local/state/pop3-to-gmail/refresh_token):
-pop3-to-gmail auth --config config.toml
+pop3-to-gmail auth
 
 # 2. Dry-run connectivity check:
-pop3-to-gmail sync --config config.toml --dry-run
+pop3-to-gmail sync --dry-run
 
 # 3. One-shot sync (e.g. via cron/systemd timer) or continuous daemon:
-pop3-to-gmail sync --config config.toml
-pop3-to-gmail daemon --config config.toml
+pop3-to-gmail sync
+pop3-to-gmail daemon
 ```
 
 ---

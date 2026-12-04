@@ -235,6 +235,7 @@ batch_size = 100                      # Default: 100; commits QUIT after each ba
 - **Inline vs. Env**:
   - `pop3_accounts[].password`: Specify either `password = "..."` OR `password_env = "..."` (mutually exclusive; specifying both or neither raises `ConfigError`).
   - `gmail.client_id` / `gmail.client_secret`: Specify inline (`client_id` / `client_secret`), via explicit env key (`client_id_env` / `client_secret_env`), or omit in `[gmail]` and set standard `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` environment variables (inline + `*_env` together raises `ConfigError`).
+- **`config.toml` Path (`--config` optional)**: Resolved via explicit `--config <path>` -> `POP3_TO_GMAIL_CONFIG` env -> `/config.toml` (if `/run/.containerenv` or `/.dockerenv` exists) -> `$XDG_CONFIG_HOME/pop3-to-gmail/config.toml` (`~/.config/pop3-to-gmail/config.toml`).
 - **`state_dir`**: Resolved via `config.toml state_dir` -> `POP3_TO_GMAIL_STATE_DIR` env -> `/data` (if `/run/.containerenv` or `/.dockerenv` exists) -> `$XDG_STATE_HOME/pop3-to-gmail` (`~/.local/state/pop3-to-gmail`). Refresh token path is `state_dir / "refresh_token"`.
 
 ### 3.2 Domain Models (`models.py`)
@@ -417,9 +418,9 @@ def run_daemon(
 
 | Command | Flags | Behavior & Exit Codes |
 | :--- | :--- | :--- |
-| `pop3-to-gmail auth` | `--config <path>` (req), `--no-browser`, `--port <int>` | Runs OAuth flow and saves `<state_dir>/refresh_token` (`0600`). Exit `0` ok, `2` error. |
-| `pop3-to-gmail sync` | `--config <path>` (req), `--account <name>`, `--dry-run` | Auto-bootstraps OAuth if `<state_dir>/refresh_token` missing & interactive TTY; syncs once. Exit `0` clean, `1` sync errors, `2` config/auth error. |
-| `pop3-to-gmail daemon` | `--config <path>` (req) | Auto-bootstraps OAuth if `<state_dir>/refresh_token` missing & interactive TTY; polls until `SIGINT`/`SIGTERM` (exit `0`) or `2` on config/auth error. |
+| `pop3-to-gmail auth` | `--config <path>` (opt), `--no-browser`, `--port <int>` | Runs OAuth flow and saves `<state_dir>/refresh_token` (`0600`). Exit `0` ok, `2` error. |
+| `pop3-to-gmail sync` | `--config <path>` (opt), `--account <name>`, `--dry-run` | Auto-bootstraps OAuth if `<state_dir>/refresh_token` missing & interactive TTY; syncs once. Exit `0` clean, `1` sync errors, `2` config/auth error. |
+| `pop3-to-gmail daemon` | `--config <path>` (opt) | Auto-bootstraps OAuth if `<state_dir>/refresh_token` missing & interactive TTY; polls until `SIGINT`/`SIGTERM` (exit `0`) or `2` on config/auth error. |
 
 ---
 

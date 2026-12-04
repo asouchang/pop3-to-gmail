@@ -86,6 +86,38 @@ def _expand_path(raw: str, env_map: Mapping[str, str]) -> Path:
     return Path(raw).expanduser()
 
 
+def resolve_config_path(
+    cli_path: Path | str | None = None,
+    *,
+    env: Mapping[str, str] | None = None,
+    container_markers: Sequence[Path] | None = None,
+) -> Path:
+    """Resolves config.toml path: --config -> POP3_TO_GMAIL_CONFIG -> /config.toml -> XDG."""
+    env_map: Mapping[str, str] = os.environ if env is None else env
+    markers: Sequence[Path] = (
+        CONTAINER_MARKER_PATHS if container_markers is None else container_markers
+    )
+
+    if cli_path is not None:
+        raw_cli = str(cli_path).strip()
+        if not raw_cli:
+            raise ConfigError("--config path must not be empty")
+        return _expand_path(raw_cli, env_map)
+
+    env_cfg = env_map.get("POP3_TO_GMAIL_CONFIG", "").strip()
+    if env_cfg:
+        return _expand_path(env_cfg, env_map)
+
+    if any(marker.exists() for marker in markers):
+        return Path("/config.toml")
+
+    xdg_cfg = env_map.get("XDG_CONFIG_HOME", "").strip()
+    if xdg_cfg:
+        return _expand_path(xdg_cfg, env_map) / "pop3-to-gmail" / "config.toml"
+
+    return _expand_path("~/.config/pop3-to-gmail/config.toml", env_map)
+
+
 def _resolve_state_dir(
     raw_toml: Mapping[str, Any],
     env_map: Mapping[str, str],
@@ -154,16 +186,16 @@ def _resolve_value_or_env(
 
 
 def load_config(
-    path: Path | str,
+    path: Path | str | None = None,
     *,
     env: Mapping[str, str] | None = None,
     container_markers: Sequence[Path] | None = None,
 ) -> AppConfig:
-    cfg_path = Path(path)
     env_map: Mapping[str, str] = os.environ if env is None else env
     markers: Sequence[Path] = (
         CONTAINER_MARKER_PATHS if container_markers is None else container_markers
     )
+    cfg_path = resolve_config_path(path, env=env_map, container_markers=markers)
 
     try:
         with cfg_path.open("rb") as fp:

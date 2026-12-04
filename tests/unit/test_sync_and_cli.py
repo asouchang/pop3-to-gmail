@@ -253,9 +253,12 @@ password = "pop-password-456"
     assert code_detached == 2
     assert load_refresh_token(state_dir / "refresh_token") is None
 
-    # 2. Explicit `auth` command saves refresh_token and returns 0
-    with patch("pop3_to_gmail.cli.run_oauth_flow", return_value="1//saved-by-auth-cmd"):
-        code_auth = main(["auth", "--config", str(cfg_path), "--no-browser"], is_interactive=True)
+    # 2. Explicit `auth` command WITHOUT --config uses POP3_TO_GMAIL_CONFIG / default path
+    with (
+        patch.dict("os.environ", {"POP3_TO_GMAIL_CONFIG": str(cfg_path)}),
+        patch("pop3_to_gmail.cli.run_oauth_flow", return_value="1//saved-by-auth-cmd"),
+    ):
+        code_auth = main(["auth"], is_interactive=True)
     assert code_auth == 0
     assert load_refresh_token(state_dir / "refresh_token") == "1//saved-by-auth-cmd"
 

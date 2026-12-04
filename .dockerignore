@@ -15,5 +15,6 @@ htmlcov
 docs
 scripts
 tests
+.env
 config.toml
 data

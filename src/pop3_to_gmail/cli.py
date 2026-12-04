@@ -84,11 +84,16 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
+    config_help = (
+        "Path to config.toml (defaults to /config.toml in containers or "
+        "~/.config/pop3-to-gmail/config.toml on host)."
+    )
+
     auth_p = sub.add_parser(
         "auth",
         help="Run one-time OAuth 2.0 authorization and save refresh_token to state_dir.",
     )
-    auth_p.add_argument("--config", required=True, help="Path to config.toml")
+    auth_p.add_argument("--config", default=None, help=config_help)
     auth_p.add_argument(
         "--no-browser",
         action="store_true",
@@ -105,7 +110,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "sync",
         help="Run a one-shot POP3-to-Gmail synchronization pass.",
     )
-    sync_p.add_argument("--config", required=True, help="Path to config.toml")
+    sync_p.add_argument("--config", default=None, help=config_help)
     sync_p.add_argument("--account", default=None, help="Sync only the named POP3 account.")
     sync_p.add_argument(
         "--dry-run",
@@ -117,7 +122,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "daemon",
         help="Continuously poll POP3 servers and import messages into Gmail.",
     )
-    daemon_p.add_argument("--config", required=True, help="Path to config.toml")
+    daemon_p.add_argument("--config", default=None, help=config_help)
 
     return parser
 
@@ -168,10 +173,15 @@ def main(
         if existing_token is None:
             interactive = sys.stdin.isatty() if is_interactive is None else is_interactive
             if not interactive:
+                auth_hint = (
+                    f"pop3-to-gmail auth --config {args.config}"
+                    if args.config
+                    else "pop3-to-gmail auth"
+                )
                 logger.error(
-                    "No refresh_token found at %s. Run 'pop3-to-gmail auth --config %s' first.",
+                    "No refresh_token found at %s. Run '%s' first.",
                     config.refresh_token_path,
-                    args.config,
+                    auth_hint,
                 )
                 return 2
 

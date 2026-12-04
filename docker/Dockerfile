@@ -4,6 +4,7 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    POP3_TO_GMAIL_CONFIG=/config.toml \
     POP3_TO_GMAIL_STATE_DIR=/data
 
 RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin appuser \
@@ -20,4 +21,4 @@ VOLUME ["/data"]
 USER appuser
 
 ENTRYPOINT ["pop3-to-gmail"]
-CMD ["--help"]
+CMD ["daemon"]

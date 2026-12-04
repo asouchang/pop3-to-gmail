@@ -8,7 +8,7 @@
 With `refresh_token` managed automatically inside `state_dir`, the remaining configuration consists only of static application settings, Gmail OAuth client credentials (`client_id`, `client_secret`), and POP3 server accounts (`host`, `username`, `password`). Supporting multiple external secret-file indirections (`*_file`) adds unnecessary configuration clutter when users only need a single config file with optional environment variable overrides.
 
 ## Decision
-We will use a single **TOML** configuration file (parsed via Python's stdlib `tomllib`) where static credentials (`gmail.client_id`, `gmail.client_secret`, and `pop3_accounts[].password`) can be provided either:
+We will use a single **TOML** configuration file (parsed via Python's stdlib `tomllib`) with standard platform path defaults when `--config` is omitted (`POP3_TO_GMAIL_CONFIG` env -> `/config.toml` inside containers -> `$XDG_CONFIG_HOME/pop3-to-gmail/config.toml` / `~/.config/pop3-to-gmail/config.toml` on host), where static credentials (`gmail.client_id`, `gmail.client_secret`, and `pop3_accounts[].password`) can be provided either:
 1. **Directly in `config.toml`** (`client_id = "..."`, `client_secret = "..."`, `password = "..."`), OR
 2. **From environment variables** (`client_id_env = "..."`, `client_secret_env = "..."`, `password_env = "..."`, with `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` also checked automatically when `[gmail]` omits inline values).
 

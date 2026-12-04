@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from pop3_to_gmail.config import ConfigError, load_config
+from pop3_to_gmail.config import ConfigError, load_config, resolve_config_path
 from pop3_to_gmail.models import TlsMode
 
 
@@ -386,3 +386,52 @@ def test_missing_or_malformed_config_file(tmp_path: Path) -> None:
     bad_toml = _write_toml(tmp_path, "this is = [not valid toml")
     with pytest.raises(ConfigError):
         load_config(bad_toml, env={"HOME": str(tmp_path)}, container_markers=())
+
+
+def test_resolve_config_path_precedence_tiers(tmp_path: Path) -> None:
+    marker = tmp_path / ".containerenv"
+    marker.write_text("", encoding="utf-8")
+    fake_home = tmp_path / "home"
+
+    # Tier 4a: Default ~/.config/pop3-to-gmail/config.toml outside container
+    assert (
+        resolve_config_path(None, env={"HOME": str(fake_home)}, container_markers=())
+        == fake_home / ".config" / "pop3-to-gmail" / "config.toml"
+    )
+
+    # Tier 4b: XDG_CONFIG_HOME outside container
+    assert (
+        resolve_config_path(
+            None,
+            env={"HOME": str(fake_home), "XDG_CONFIG_HOME": str(tmp_path / "xdg-cfg")},
+            container_markers=(),
+        )
+        == tmp_path / "xdg-cfg" / "pop3-to-gmail" / "config.toml"
+    )
+
+    # Tier 3: Container marker -> /config.toml
+    assert resolve_config_path(
+        None,
+        env={"XDG_CONFIG_HOME": str(tmp_path / "xdg-cfg")},
+        container_markers=(marker,),
+    ) == Path("/config.toml")
+
+    # Tier 2: POP3_TO_GMAIL_CONFIG env overrides container & XDG
+    assert (
+        resolve_config_path(
+            None,
+            env={"POP3_TO_GMAIL_CONFIG": str(tmp_path / "env.toml")},
+            container_markers=(marker,),
+        )
+        == tmp_path / "env.toml"
+    )
+
+    # Tier 1: Explicit --config path wins over everything
+    assert (
+        resolve_config_path(
+            str(tmp_path / "cli.toml"),
+            env={"POP3_TO_GMAIL_CONFIG": str(tmp_path / "env.toml")},
+            container_markers=(marker,),
+        )
+        == tmp_path / "cli.toml"
+    )
