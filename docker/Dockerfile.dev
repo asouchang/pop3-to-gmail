@@ -1,5 +1,12 @@
-FROM python3.15-slim
+FROM docker.io/library/python:3.15-slim
 
-# Install project + test dependencies
-COPY pyproject.toml .
-RUN pip install --break-system-packages -e ".[dev]" 2>/dev/null || true
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/src
+
+COPY pyproject.toml LICENSE ./
+COPY src ./src
+
+RUN pip install --no-cache-dir --break-system-packages -e ".[dev]"
