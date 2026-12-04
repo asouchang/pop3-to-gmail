@@ -15,7 +15,9 @@ RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin appuser \
 COPY pyproject.toml LICENSE README.md ./
 COPY src ./src
 
-RUN pip install --no-cache-dir --break-system-packages .
+ARG APP_VERSION=0.0.0.dev0
+RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_POP3_TO_GMAIL="${APP_VERSION}" \
+    pip install --no-cache-dir --break-system-packages .
 
 VOLUME ["/data"]
 USER appuser

@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=68.0", "setuptools-scm>=8.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "pop3-to-gmail"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Fetch emails via POP3 from external mail servers and import them into Gmail via the Gmail API."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -30,6 +30,9 @@ pop3-to-gmail = "pop3_to_gmail.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools_scm]
+fallback_version = "0.0.0.dev0"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

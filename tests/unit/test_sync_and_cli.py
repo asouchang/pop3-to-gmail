@@ -310,3 +310,11 @@ def test_secret_redaction_filter() -> None:
     assert "my-refresh-token" not in rendered
     assert "my-pop-pass" not in rendered
     assert "[REDACTED]" in rendered
+
+
+def test_cli_version_flag_prints_package_version(capsys: pytest.CaptureFixture[str]) -> None:
+    from pop3_to_gmail import __version__
+
+    assert __version__
+    assert main(["--version"]) == 0
+    assert __version__ in capsys.readouterr().out

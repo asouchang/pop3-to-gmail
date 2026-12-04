@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Lint, Typecheck & Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build dev/test image
+        run: docker build -t pop3-to-gmail-dev -f docker/Dockerfile.dev .
+
+      - name: Run ruff linter & formatter check
+        run: |
+          docker run --rm -v "${GITHUB_WORKSPACE}:/app" -w /app pop3-to-gmail-dev ruff check src tests
+          docker run --rm -v "${GITHUB_WORKSPACE}:/app" -w /app pop3-to-gmail-dev ruff format --check src tests
+
+      - name: Run mypy type check
+        run: docker run --rm -v "${GITHUB_WORKSPACE}:/app" -w /app pop3-to-gmail-dev mypy src tests
+
+      - name: Run pytest suite
+        run: docker run --rm -v "${GITHUB_WORKSPACE}:/app" -w /app pop3-to-gmail-dev pytest

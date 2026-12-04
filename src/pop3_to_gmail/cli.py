@@ -11,6 +11,7 @@ import threading
 from collections.abc import Callable, Iterable, Sequence
 from types import FrameType
 
+from pop3_to_gmail import __version__
 from pop3_to_gmail.config import CONTAINER_MARKER_PATHS, ConfigError, load_config
 from pop3_to_gmail.gmail_client import (
     GmailAuthError,
@@ -82,6 +83,7 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="pop3-to-gmail",
         description="Fetch emails via POP3 and import them into Gmail via the Gmail API.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     config_help = (
