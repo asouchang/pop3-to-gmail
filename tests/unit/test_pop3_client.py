@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from pop3_to_gmail import pop3_client
 from pop3_to_gmail.models import Pop3AccountConfig, Pop3MessageInfo, TlsMode
 from pop3_to_gmail.pop3_client import Pop3Client, Pop3Error
 
@@ -139,3 +140,20 @@ def test_operations_before_connect_raise_pop3_error() -> None:
         client.retrieve_message(1)
     with pytest.raises(Pop3Error):
         client.delete_message(1)
+
+
+def test_poplib_maxline_configured_to_one_mib() -> None:
+    assert pop3_client.POP3_MAXLINE == 1 << 20
+    assert poplib._MAXLINE == 1 << 20  # type: ignore[attr-defined]
+
+
+def test_retrieve_message_wraps_line_too_long_proto_error() -> None:
+    fake_conn = MagicMock()
+    fake_conn.retr.side_effect = poplib.error_proto("line too long")
+
+    with patch("pop3_to_gmail.pop3_client.poplib.POP3_SSL", return_value=fake_conn):
+        client = Pop3Client(_make_account(TlsMode.SSL))
+        client.connect()
+
+        with pytest.raises(Pop3Error, match="line too long"):
+            client.retrieve_message(7)

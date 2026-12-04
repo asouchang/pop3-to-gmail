@@ -426,3 +426,62 @@ password = "p"
     valid_tok = tmp_path / "ok_state" / "refresh_token"
     save_refresh_token(valid_tok, "1//ok")
     assert valid_tok.read_text(encoding="utf-8") == "1//ok"
+
+
+def test_end_to_end_long_unwrapped_html_and_dot_stuffed_lines(tmp_path: Path) -> None:
+    cert_path, key_path = _generate_self_signed_tls_pair(tmp_path)
+    server_ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server_ssl_ctx.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
+    client_ssl_ctx = ssl.create_default_context(cafile=str(cert_path))
+
+    long_html_line = b"<div>" + (b"a" * 65_536) + b"</div>"
+    long_dot_line = b"." + (b"d" * 10_000)
+    long_line_email = (
+        b"From: newsletter@isp.example\r\n"
+        b"To: dest@gmail.com\r\n"
+        b"Subject: Unwrapped 64KiB HTML newsletter\r\n"
+        b"Date: Fri, 04 Dec 2026 12:00:00 +0800\r\n"
+        b"Content-Type: text/html; charset=utf-8\r\n"
+        b"\r\n" + long_html_line + b"\r\n" + long_dot_line + b"\r\n"
+    )
+    second_email = (
+        b"From: followup@isp.example\r\n"
+        b"To: dest@gmail.com\r\n"
+        b"Subject: Subsequent message not blocked\r\n"
+        b"Date: Fri, 04 Dec 2026 12:01:00 +0800\r\n"
+        b"\r\n"
+        b"Short body after long-line email.\r\n"
+    )
+
+    http_recorder = RecordingGmailHttp()
+    gmail_service = build("gmail", "v1", http=http_recorder, cache_discovery=False)
+
+    with LocalPop3Server([long_line_email, second_email], implicit_tls_ctx=server_ssl_ctx) as srv:
+        acct = Pop3AccountConfig(
+            name="long-line-pop3s",
+            host="127.0.0.1",
+            port=srv.port,
+            tls_mode=TlsMode.SSL,
+            username="alice",
+            password="secret123",
+        )
+        app_cfg = AppConfig(
+            gmail=GmailConfig(client_id="cid", client_secret="csec", max_retries=0),
+            pop3_accounts=(acct,),
+            state_dir=tmp_path / "state",
+        )
+        gmail_client = GmailClient(app_cfg.gmail, app_cfg.refresh_token_path, service=gmail_service)
+        engine = SyncEngine(
+            app_cfg,
+            gmail_client,
+            pop3_client_factory=lambda a: Pop3Client(a, ssl_context=client_ssl_ctx),
+        )
+
+        summary = engine.sync_account(acct)
+        assert summary.ok is True
+        assert summary.aborted is False
+        assert summary.imported == 2
+        assert summary.deleted == 2
+        assert srv.messages == []
+        assert long_line_email in http_recorder.requests[0][2]
+        assert second_email in http_recorder.requests[1][2]

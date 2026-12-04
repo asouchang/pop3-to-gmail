@@ -7,6 +7,7 @@
   - [ADR-0002: Stateless POP3 Synchronization via Delete-After-Import](../adr/0002-stateless-pop3-delete-after-import.md)
   - [ADR-0003: Auto-Persisted OAuth 2.0 `refresh_token` and `messages.import` Delivery](../adr/0003-gmail-oauth2-and-messages-import-api.md)
   - [ADR-0004: Single TOML Configuration with Inline or Environment Credentials](../adr/0004-toml-configuration-and-secret-resolution.md)
+  - [ADR-0005: Raise `poplib._MAXLINE` to 1 MiB for Real-World Email Lines](../adr/0005-poplib-maxline-limit.md)
 
 ---
 
@@ -16,7 +17,7 @@
 Provide a clean, minimal replacement for Gmail's deprecated POP3 mail fetcher requiring **only one config file and one writable folder**. `pop3-to-gmail` fetches raw RFC 5322 emails from one or more POP3 servers, imports them into a Gmail account via `users.messages.import` (preserving Gmail spam classification, user filters, and original dates), and deletes each message from the POP3 server strictly after Gmail confirms import.
 
 ### 1.2 In Scope
-- **POP3 Retrieval**: Implicit TLS (`ssl`, default port 995), explicit `STARTTLS` (`starttls`, default port 110), and opt-in plaintext (`none`, default port 110) using `LIST`, `RETR`, `DELE`, and `QUIT`.
+- **POP3 Retrieval**: Implicit TLS (`ssl`, default port 995), explicit `STARTTLS` (`starttls`, default port 110), and opt-in plaintext (`none`, default port 110) using `LIST`, `RETR`, `DELE`, and `QUIT`, with `poplib._MAXLINE` raised to 1 MiB (`1 << 20`, matching `getmail6`) so real-world unwrapped HTML/MIME lines do not fail retrieval.
 - **Gmail `users.messages.import` Delivery**: Streaming raw `message/rfc822` uploads with `labelIds=["INBOX", "UNREAD"]` and `internalDateSource="dateHeader"` (falling back to `"receivedTime"` on HTTP 400 malformed/missing `Date` headers).
 - **Automatic `refresh_token` Persistence (XDG on Host, `/data` in Containers)**:
   - `refresh_token` is **not** in `config.toml`; on first authorization, `pop3-to-gmail` automatically saves it to `<state_dir>/refresh_token` (`0600` permissions) and loads it automatically on all subsequent runs.

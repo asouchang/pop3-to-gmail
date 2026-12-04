@@ -6,11 +6,17 @@ import contextlib
 import logging
 import poplib
 import ssl
-from typing import Protocol
+from typing import Final, Protocol
 
 from pop3_to_gmail.models import Pop3AccountConfig, Pop3MessageInfo, TlsMode
 
 logger = logging.getLogger(__name__)
+
+# stdlib poplib defaults _MAXLINE to 2048 bytes (CVE-2013-1752), which rejects
+# real-world HTML/MIME emails with long unwrapped lines. Match getmail6 by
+# raising the per-line cap to 1 MiB while keeping socket readline() bounded.
+POP3_MAXLINE: Final[int] = 1 << 20
+poplib._MAXLINE = POP3_MAXLINE  # type: ignore[attr-defined]
 
 
 class Pop3Error(Exception):
