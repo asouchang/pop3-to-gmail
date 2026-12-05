@@ -14,7 +14,7 @@
 ## 1. Objective & Scope
 
 ### 1.1 Objective
-Provide a clean, minimal replacement for Gmail's deprecated POP3 mail fetcher requiring **only one config file and one writable folder**. `pop3-to-gmail` fetches raw RFC 5322 emails from one or more POP3 servers, imports them into a Gmail account via `users.messages.import` (preserving Gmail spam classification, user filters, and original dates), and deletes each message from the POP3 server strictly after Gmail confirms import.
+Provide a clean, minimal replacement for Gmail's deprecated POP3 mail fetcher requiring **only one config file and one writable folder**. `pop3-to-gmail` fetches raw RFC 5322 emails from one or more POP3 servers, imports them into a Gmail account via `users.messages.import` (preserving original headers and dates, and subject to Gmail's standard delivery scanning; user filters are not reliably applied to imported mail), and deletes each message from the POP3 server strictly after Gmail confirms import.
 
 ### 1.2 In Scope
 - **POP3 Retrieval**: Implicit TLS (`ssl`, default port 995), explicit `STARTTLS` (`starttls`, default port 110), and opt-in plaintext (`none`, default port 110) using `LIST`, `RETR`, `DELE`, and `QUIT`, with `poplib._MAXLINE` raised to 1 MiB (`1 << 20`, matching `getmail6`) so real-world unwrapped HTML/MIME lines do not fail retrieval.

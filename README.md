@@ -2,12 +2,13 @@
 
 A lightweight, stateless replacement for Gmail's deprecated **Check mail from other accounts (POP3 fetcher)** feature.
 
-`pop3-to-gmail` retrieves raw RFC 5322 messages from one or more POP3 servers, imports them into a Gmail account via the Gmail API (`users.messages.import`—preserving Gmail spam filtering, user filter rules, and original `Date:` headers), and deletes each message from the POP3 server strictly after Gmail confirms import.
+`pop3-to-gmail` retrieves raw RFC 5322 messages from one or more POP3 servers, imports them into a Gmail account via the Gmail API (`users.messages.import`—preserving original headers and `Date:`, and subject to Gmail's standard delivery scanning and classification), and deletes each message from the POP3 server strictly after Gmail confirms import.
 
 ### Project Notes
 - **Built for Personal Use**: Created to solve a personal need after Gmail retired its built-in POP3 fetcher, and shared as-is.
 - **Agent-Built with Human Review**: Heavily developed using AI coding agents (following ADRs, design specs, and TDD), with human review only.
-- **POP3 Only**: Strictly focused on fetching mail over POP3 (`SSL`, `STARTTLS`, or plaintext) into Gmail—there are no plans to support IMAP or other protocols.
+- **POP3 Only**: Strictly focused on fetching mail over POP3 (`SSL`, `STARTTLS`, or plaintext) into Gmail—there are no plans to support IMAP or other protocols. Features are intentionally minimal; if you need more features or another protocol, other projects will likely suit you better.
+- **Gmail Filters & Spam Classification on Imported Mail**: Gmail does not reliably apply user filters to imported messages (some criteria, such as `From:`, may be ignored), and its spam classifier may treat imported mail differently from mail received over SMTP. Rely on your POP3 provider's spam filtering where possible.
 
 ---
 
